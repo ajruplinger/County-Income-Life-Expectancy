@@ -51,6 +51,7 @@ ggplot(health_rankings_sorted, aes(x = Income_10k, y = Life_Expectancy)) +
        x = "Median Household Income ($10,000)",
        y = "Life Expectancy (Years)")
 ```
+
 # Simple Linear Regression
 ```{r}
 model <- lm(Life_Expectancy ~ Income_10k, data = health_rankings_sorted)
