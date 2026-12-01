@@ -25,7 +25,6 @@ health_rankings <- read_csv("2025_CHR_CSV_Analytic_Data.csv")
 # Dataframe
 ```{r}
 health_rankings <- data.frame(health_rankings)
-names(health_rankings)[1:6]
 
 # We want to reduce df to life expectancy and median household income
 health_rankings_sorted <- health_rankings %>%
@@ -45,7 +44,7 @@ health_rankings_sorted
 
 # Graph
 ```{r}
-ggplot(health_rankings_sorted, aes(x = Median_Household_Income, y = Life_Expectancy)) +
+ggplot(health_rankings_sorted, aes(x = Income_10k, y = Life_Expectancy)) +
   geom_point(alpha = 0.3, color = "red4") +
   geom_smooth(method = "lm", se = TRUE, color = "coral") +
   labs(title = "Life Expectancy vs. Median Household Income",
