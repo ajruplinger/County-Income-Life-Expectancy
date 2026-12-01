@@ -1,0 +1,49 @@
+---
+title: "Stat 240 Project"
+authors: "Aaron Ruplinger, Brady Lor, Christian Peleck, Vanessa Phillips, Amrutha Hasinii"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, error = TRUE)
+```
+
+```{r}
+library(tidyverse)
+```
+Rubric
+- Give the reader background on the topic(s), and clearly indicate the question(s) of interest
+- Describe where the dataset or sets were obtained from (and how the data was originally        collected), and describe variables in sufficient detail for replication.
+- Display at least one polished, well-labeled visualization with an explanation of what the     reader should take away.
+- Include at least one interpretation in context of a confidence interval OR a p-value          resulting from a hypothesis test.
+
+
+# Data
+```{r}
+health_rankings <- read_csv("2025_CHR_CSV_Analytic_Data.csv")
+```
+# Dataframe
+```{r}
+health_rankings <- data.frame(health_rankings)
+
+# We want to reduce df to life expectancy and median household income
+health_rankings_sorted <- health_rankings %>%
+  select(Life.Expectancy.raw.value, Median.Household.Income.raw.value) %>%
+  rename(Life_Expectancy = Life.Expectancy.raw.value, 
+         Median_Household_Income =  Median.Household.Income.raw.value) %>%
+  mutate(Life_Expectancy = as.numeric(Life_Expectancy), 
+         Median_Household_Income = as.numeric(Median_Household_Income)) %>%
+  drop_na() 
+
+health_rankings_sorted
+```
+
+# Graph
+```{r}
+ggplot(health_rankings_sorted, aes(x = Median_Household_Income, y = Life_Expectancy)) +
+  geom_point(alpha = 0.3, color = "red4") +
+  geom_smooth(method = "lm", se = TRUE, color = "coral") +
+  labs(title = "Life Expectancy vs. Median Household Income",
+       x = "Median Household Income ($)",
+       y = "Life Expectancy (Years)")
+```
