@@ -1,6 +1,6 @@
 ---
 title: "Stat 240 Project"
-authors: "Aaron Ruplinger, Brady Lor, Christian Peleck, Vanessa Phillips, Amrutha Hasinii"
+author: "Aaron Ruplinger, Brady Lor, Christian Peleck, Vanessa Phillips, Amrutha Hasinii"
 output: html_document
 ---
 
@@ -25,15 +25,20 @@ health_rankings <- read_csv("2025_CHR_CSV_Analytic_Data.csv")
 # Dataframe
 ```{r}
 health_rankings <- data.frame(health_rankings)
+names(health_rankings)[1:6]
 
 # We want to reduce df to life expectancy and median household income
 health_rankings_sorted <- health_rankings %>%
-  select(Life.Expectancy.raw.value, Median.Household.Income.raw.value) %>%
-  rename(Life_Expectancy = Life.Expectancy.raw.value, 
-         Median_Household_Income =  Median.Household.Income.raw.value) %>%
-  mutate(Life_Expectancy = as.numeric(Life_Expectancy), 
-         Median_Household_Income = as.numeric(Median_Household_Income)) %>%
-  drop_na() 
+  filter(County.FIPS.Code != "000") %>%
+  select(State.Abbreviation, Name, Life.Expectancy.raw.value, Median.Household.Income.raw.value) %>%
+  rename(State = State.Abbreviation,
+         County = Name,
+         Life_Expectancy = Life.Expectancy.raw.value,
+         Median_Household_Income = Median.Household.Income.raw.value) %>%
+  mutate(Life_Expectancy = as.numeric(Life_Expectancy),
+         Median_Household_Income = as.numeric(Median_Household_Income),
+         Income_10k = Median_Household_Income / 10000) %>%
+  drop_na(Life_Expectancy, Median_Household_Income) 
 
 health_rankings_sorted
 ```
@@ -44,6 +49,25 @@ ggplot(health_rankings_sorted, aes(x = Median_Household_Income, y = Life_Expecta
   geom_point(alpha = 0.3, color = "red4") +
   geom_smooth(method = "lm", se = TRUE, color = "coral") +
   labs(title = "Life Expectancy vs. Median Household Income",
-       x = "Median Household Income ($)",
+       x = "Median Household Income ($10,000)",
        y = "Life Expectancy (Years)")
+```
+# Simple Linear Regression
+```{r}
+model <- lm(Life_Expectancy ~ Income_10k, data = health_rankings_sorted)
+
+summary(model)
+
+# 95% CI for the slope
+health_summary <- health_rankings_sorted %>%
+  summarize(n = n())
+
+n <- health_summary$n
+
+slope <- summary(model)$coefficients["Income_10k", "Estimate"]
+se <- summary(model)$coefficients["Income_10k", "Std. Error"]
+
+cv <- qt(0.975, df = n - 2)
+
+c(slope - cv*se, slope + cv*se)
 ```
