@@ -45,13 +45,17 @@ health_rankings_sorted
 
 # Graph
 ```{r}
-ggplot(health_rankings_sorted, aes(x = Median_Household_Income, y = Life_Expectancy)) +
+ggplot(health_rankings_sorted, aes(x = Income_10k, y = Life_Expectancy)) +
   geom_point(alpha = 0.3, color = "red4") +
   geom_smooth(method = "lm", se = TRUE, color = "coral") +
   labs(title = "Life Expectancy vs. Median Household Income",
        x = "Median Household Income ($10,000)",
        y = "Life Expectancy (Years)")
 ```
+<<<<<<< HEAD
+=======
+
+>>>>>>> 3a41522b24f423d040b2698d1c4413753f7e53ec
 # Simple Linear Regression
 ```{r}
 model <- lm(Life_Expectancy ~ Income_10k, data = health_rankings_sorted)
@@ -70,4 +74,8 @@ se <- summary(model)$coefficients["Income_10k", "Std. Error"]
 cv <- qt(0.975, df = n - 2)
 
 c(slope - cv*se, slope + cv*se)
+<<<<<<< HEAD
 ```
+=======
+```
+>>>>>>> 3a41522b24f423d040b2698d1c4413753f7e53ec
