@@ -8,24 +8,26 @@ output: html_document
 knitr::opts_chunk$set(echo = TRUE, error = TRUE)
 ```
 
-```{r}
+```{r echo = FALSE, warning = FALSE, message = FALSE}
 library(tidyverse)
 ```
-Rubric
-- Give the reader background on the topic(s), and clearly indicate the question(s) of interest
-- Describe where the dataset or sets were obtained from (and how the data was originally        collected), and describe variables in sufficient detail for replication.
-- Display at least one polished, well-labeled visualization with an explanation of what the     reader should take away.
-- Include at least one interpretation in context of a confidence interval OR a p-value          resulting from a hypothesis test.
 
+# Introduction
+
+Motivation/Background:
+There are disparities in both income and life expectancy across numerous communities. Examining the relationship between median household income and life expectancy provides an important way to measure economic and health inequality. Understanding these patterns can help policymakers identify communities that face greater health risks and develop support systems to reduce disparities. Additionally, studying the relationship between income and life expectancy helps distinguish correlation from causation. Researching these two variables provides insight into the social and economic factors that contribute to longer and healthier lives.
+
+Question of Interest: Is the median household income associated with life expectancy?
+Thesis: Higher-income counties have significantly longer life expectancies.
 
 # Data
-```{r}
+```{r echo = FALSE, warning = FALSE, message = FALSE}
 health_rankings <- read_csv("2025_CHR_CSV_Analytic_Data.csv")
 ```
+
 # Dataframe
-```{r}
+```{r echo = FALSE}
 health_rankings <- data.frame(health_rankings)
-names(health_rankings)[1:6]
 
 # We want to reduce df to life expectancy and median household income
 health_rankings_sorted <- health_rankings %>%
@@ -40,8 +42,29 @@ health_rankings_sorted <- health_rankings %>%
          Income_10k = Median_Household_Income / 10000) %>%
   drop_na(Life_Expectancy, Median_Household_Income) 
 
-health_rankings_sorted
+# health_rankings_sorted
 ```
+# Background 
+
+Source: *2025 CHR CSV Analytic Data*
+https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation
+The County Health Rankings & Roadmaps which is a program of the University of Wisconsin Health Institute. They got the data from federal agencies that collects the data and compile all the county data together.
+
+Background Information about Dataset:
+*One row represents one U.S. county in the dataset, there are 3060 rows*
+Key Variables: 
+- Life Expectancy = the average number of years a person is expected to live
+- Median Household Income = the median annual household income within a county  
+There is also fips code, state, and county as geographic identifiers for the county
+
+Unusual Factors:
+- *County Population Differences:* Counties can vary greatly in population size. For example, small rural counties will have more variation in measures such as life expectancy because a small number of deaths can have a larger effect on the estimate in comparison to large urban counties.
+
+- *Regional Differences:* Counties are influenced by geographic, demographic, and policy factors beyond income alone. For example, access to healthcare, age structure, and local health policies may affect life expectancy.
+
+- *Outliers:* Certain counties might have unusually high incomes or unusually high/low life expectancy. These outliers can influence statistical analyses and visualizations, potentially making overall trends appear stronger or weaker than they are for most counties.
+
+- *Missing Data:* Some measures may be unavailable for certain counties due to small sample sizes or reporting limitations, which can affect analyses when those counties are excluded
 
 # Graph
 ```{r}
@@ -52,10 +75,10 @@ ggplot(health_rankings_sorted, aes(x = Income_10k, y = Life_Expectancy)) +
        x = "Median Household Income ($10,000)",
        y = "Life Expectancy (Years)")
 ```
-<<<<<<< HEAD
-=======
+*Interpretation:* 
+The graph shows a moderately strong positive relationship between median household income and life expectancy. As the median household income increases, life expectancy generally increases as well. The upward-sloping regression line indicates that counties with higher incomes tend to have longer average lifespans. Most counties are clustered around median household incomes of 50,000 to 80,000 and life expectancies of about 70 to 80 years. Counties with median household incomes above $100,000 are generally associated with life expectancies longer 80 years. This pattern suggests that greater economic resources may contribute to better health outcomes through better access to healthcare, education, food, housing, and overall healthier living environments. The graph also reveals some variability around the trend line. Counties with similar income levels can still have different life expectancies, indicating that factors other than income, such as healthcare access, and environmental conditions, and demographic also influence population health.
 
->>>>>>> 3a41522b24f423d040b2698d1c4413753f7e53ec
+
 # Simple Linear Regression
 ```{r}
 model <- lm(Life_Expectancy ~ Income_10k, data = health_rankings_sorted)
@@ -74,8 +97,36 @@ se <- summary(model)$coefficients["Income_10k", "Std. Error"]
 cv <- qt(0.975, df = n - 2)
 
 c(slope - cv*se, slope + cv*se)
-<<<<<<< HEAD
 ```
-=======
-```
->>>>>>> 3a41522b24f423d040b2698d1c4413753f7e53ec
+# Statistical Analysis
+
+A simple linear regression was used to evaluate the relationship between median household income and life expectancy.
+
+Parameter of Interest: $$\beta_1 = \quad \text{Change in average life expectancy per 10,000 income}$$  
+Hypotheses:
+$$H_0: \beta_1 = 0$$, There is no linear association
+$$H_A: \beta_1 \neq 0$$, A linear association exists
+
+A two-sided t test for the regression slope:
+$$\alpha = 0.05$$
+95% confidence interval
+
+Assumptions: 
+- *Linearity* The mean relationship between median household income and life expectancy is                 approximately linear.
+- *Independence* County-level errors are independent of each other
+- *Constant Variability* The residuals have approximately constant spread across income                               levels.
+- *Normality* The residuals are approximately normally distributed.
+Based on the scatterplot, the linearity assumption seems reasonable. Independence was assumed because each observation in the dataset represents a different county. Some variation in spread is present, but the large sample size (n = 3,060) makes the inference procedure relatively strong to moderate departures from normality and constant variability.
+
+The estimated slope was 1.53 years per $10,000 increase in median household income.
+A 95% confidence interval is: (1.47, 1.59) years
+The test statistic for the slope was: t = 53.84 with df = 3,058
+The resulting p-value was < 0.001
+
+# Discussion
+
+To put our result in context, imagine two counties with median household incomes of 60,000 and 70,000. Our regression estimates that the county with the higher income would have a mean life expectancy about 1.53 years longer. The 95% confidence interval gives us a range for that difference. For every $10,000 higher median household income, we estimate 1.47 to 1.59 more years of mean county life expectancy. We also tested whether the slope could be zero. Our t statistic was 53.84 with 3,058 degrees of freedom, and the p-value was below 0.001. That’s below our 0.05 cutoff, so we reject the zero-slope hypothesis. Overall, the data give us evidence of a positive association between county income and life expectancy.
+
+*Main Takeaway:* Across 3,060 U.S. counties in the 2025 County Health Ranking dataset, higher median household income is strongly and positively associated with longer average life expectancy
+- However, we can not infer direct individual-level causation: Confounding factors like        healthcare access, education, and local infrastructure play major roles
+*Future Directions:* Future research could use multiple regression to control for rural factors, insurance coverage, etc. to see how incomes shifts affect community lifespan over time
