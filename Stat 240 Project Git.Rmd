@@ -5,10 +5,8 @@ output: html_document
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, error = TRUE)
-```
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, error = FALSE)
 
-```{r}
 library(tidyverse)
 ```
 
@@ -24,7 +22,7 @@ health_rankings <- data.frame(health_rankings)
 
 # reduce down to life expectancy and median household income
 health_rankings_sorted <- health_rankings %>%
-  filter(County.FIPS.Code != "000") %>%
+  filter(as.numeric(County.FIPS.Code) != 0) %>%
   select(State.Abbreviation, Name, Life.Expectancy.raw.value, Median.Household.Income.raw.value) %>%
   rename(State = State.Abbreviation,
          County = Name,
@@ -54,7 +52,7 @@ slope <- summary(model)$coefficients["Income_10k", "Estimate"]
 se <- summary(model)$coefficients["Income_10k", "Std. Error"]
 
 test_stat <- (slope - 0) / se
-p_value <- 2*pt(test_stat, df = n-2, lower.tail = F)
+p_value <- 2 * pt(abs(test_stat), df = n-2, lower.tail = F)
 
 cv <- qt(0.975, df = n - 2)
 
@@ -78,12 +76,14 @@ Thesis: Higher-income counties have significantly longer life expectancies.
 Source: *2025 CHR CSV Analytic Data*
 Our data comes from the County Health Rankings & Roadmaps 2025 Analytic Data, which is a University of Wisconsin Population Health Institute. You can get the data from this link: https://www.countyhealthrankings.org/health-data/methodology-and-sources/data-documentation
 County Health Rankings & Roadmaps got the data from federal agencies that already collects the data and compile all the county data together.
+Life expectancy estimates in the original 2025 annual release were calculated using death records from the National Center for Health Statistics and population estimates from the U.S. Census Bureau from 2020–2022. Median household income estimates were obtained from the U.S. Census Bureau's Small Area Income and Poverty Estimates program and American Community Survey, using data from 2023 and 2019–2023. Although the dataset was published in 2025, the information was collected over earlier years.
 
 Background Information about Dataset: *One row represents one U.S. county in the dataset, there are 3060 rows*
 Key Variables: 
 - Life Expectancy = the average number of years a person is expected to live
 - Median Household Income = the median annual household income within a county  
 There is also fips code, state, and county as geographic identifiers for the county
+Before analyzing the data, we removed statewide summaries and counties that were missing either life expectancy or median household income information. This left 3,060 counties for our analysis. Median household income was measured in U.S. dollars, while life expectancy was measured in years. Each county was treated equally in our analysis regardless of its population size.
 
 Unusual Factors:
 - *County Population Differences:* Counties can vary greatly in population size. For example, small rural counties will have more variation in measures such as life expectancy because a small number of deaths can have a larger effect on the estimate in comparison to large urban counties.
@@ -94,7 +94,7 @@ Unusual Factors:
 
 - *Missing Data:* Some measures may be unavailable for certain counties due to small sample sizes or reporting limitations, which can affect analyses when those counties are excluded
 
-# Graph
+## Graph
 ```{r echo = FALSE}
 ggplot(health_rankings_sorted, aes(x = Income_10k, y = Life_Expectancy)) +
   geom_point(alpha = 0.3, color = "red4") +
@@ -128,7 +128,35 @@ Assumptions:
 - *Independence* County-level errors are independent of each other
 - *Constant Variability* The residuals have approximately constant spread across income levels.
 - *Normality* The residuals are approximately normally distributed.
-Based on the scatterplot, the linearity assumption seems reasonable. Independence was assumed because each observation in the dataset represents a different county. Some variation in spread is present, but the large sample size (n = 3,060) makes the inference procedure relatively strong to moderate departures from normality and constant variability.
+
+```{r}
+diagnostics <- tibble(
+  fitted = fitted(model),
+  residuals = residuals(model),
+  standardized = rstandard(model)
+)
+
+ggplot(diagnostics, aes(x = fitted, y = residuals)) +
+  geom_point(alpha = 0.5) +
+  geom_hline(yintercept = 0, linetype = "dashed") +
+  labs(
+    title = "Residuals vs. Fitted Values",
+    x = "Fitted Values",
+    y = "Residuals"
+  )
+```
+```{r}
+ggplot(diagnostics, aes(sample = standardized)) +
+  stat_qq(alpha = 0.5) +
+  stat_qq_line(color = "red") +
+  labs(
+    title = "Normal Q-Q Plot",
+    x = "Theoretical Quantiles",
+    y = "Standardized Residuals"
+  )
+```
+
+The residuals versus fitted values plot shows some curvature, with residuals becoming predominantly negative at higher fitted values, suggesting that the linearity assumption is not fully satisfied. The spread of the residuals also varies across fitted values, indicating that the constant variability assumption may not be fully satisfied. The normal Q-Q plot approximately follows the diagonal line in the center but shows substantial deviations at both ends, indicating departures from normality. Additionally, neighboring counties may share economic, environmental, and healthcare characteristics, meaning that the independence assumption cannot be guaranteed. Although the large sample size (n = 3,060) helps reduce concerns about departures from normality, the other potential assumption violations remain limitations of our analysis.
 
 The estimated slope was 1.53 years per $10,000 increase in median household income.
 A 95% confidence interval is: (1.47, 1.59) years
@@ -137,8 +165,11 @@ The resulting p-value was < 0.001
 
 # Discussion
 
-To put our result in context, imagine two counties with median household incomes of 60,000 and 70,000. Our regression estimates that the county with the higher income would have a mean life expectancy about 1.53 years longer. The 95% confidence interval gives us a range for that difference. For every $10,000 higher median household income, we estimate 1.47 to 1.59 more years of mean county life expectancy. We also tested whether the slope could be zero. Our t statistic was 53.84 with 3,058 degrees of freedom, and the p-value was below 0.001. That’s below our 0.05 cutoff, so we reject the zero-slope hypothesis. Overall, the data give us evidence of a positive association between county income and life expectancy.
+To put our result in context, imagine two counties with median household incomes of 60,000 and 70,000. Our regression estimates that the county with the higher income would have a mean life expectancy about 1.53 years longer. The 95% confidence interval gives us a range for that difference. For every $10,000 higher median household income, we estimate 1.47 to 1.59 more years of mean county life expectancy. Overall, the data give us evidence of a positive association between county income and life expectancy.
+
+In simpler terms, if there were truly no relationship between median household income and life expectancy, observing a relationship this strong would be extremely unlikely under the conditions of our analysis. We are 95% confident that a $10,000 higher median household income is associated with an average of 1.47 to 1.59 additional years of life expectancy across counties. This does not mean that everyone in a higher-income county will necessarily live longer.
 
 *Main Takeaway:* Across 3,060 U.S. counties in the 2025 County Health Ranking dataset, higher median household income is strongly and positively associated with longer average life expectancy
-- However, we can not infer direct individual-level causation: Confounding factors like healthcare access, education, and local infrastructure play major roles
-*Future Directions:* Future research could use multiple regression to control for rural factors, insurance coverage, etc. to see how incomes shifts affect community lifespan over time
+- However, we can not infer direct individual-level causation: Confounding factors like healthcare access, education, and local infrastructure play major roles. Another limitation is that all counties were treated equally, regardless of their population size. Smaller rural counties may have less reliable life expectancy estimates than larger urban counties. Counties with missing information were also excluded, meaning that the results may not fully represent every community in the United States. Additionally, neighboring counties may share similar economic conditions, healthcare resources, and government policies, which could affect the reliability of our estimates. Since the data represent entire counties rather than individual households, we cannot determine whether individuals with higher incomes necessarily live longer.
+- Our analysis also shows that the relationship between income and life expectancy may not be perfectly represented by a straight line, particularly among higher-income counties. Some counties have life expectancies that differ considerably from what we would expect based on their household income alone. These limitations may affect the accuracy of our estimates, so our findings should be interpreted with some caution.
+*Future Directions:* Future research could use multiple regression to control for rural factors, insurance coverage, etc. to see how incomes shifts affect community lifespan over time. Future research could also examine whether the relationship between household income and life expectancy differs between rural and urban counties or across different regions of the United States. Additionally, collecting data over multiple years could help researchers determine whether communities experiencing increases in household income also experience improvements in life expectancy over time. Individual-level data could provide further insight into whether this relationship exists among individuals as well as across counties.
